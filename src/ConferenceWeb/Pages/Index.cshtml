@@ -1,0 +1,54 @@
+@page
+@model ConferenceWeb.Pages.IndexModel
+@{
+    var lang = (HttpContext.Items[LanguageMiddleware.ContextKey] as string) ?? "en";
+    string T(string key) => LabelDictionary.T(key, lang);
+    ViewData["Title"] = T("app-title");
+}
+
+<div class="conf-hero text-center">
+    <h1 class="display-5 fw-semibold mb-3">@T("app-title")</h1>
+    <p class="lead mb-4">
+        @(lang == "ar"
+            ? "إصدار تجريبي للنقل من OutSystems إلى ASP.NET Core 8 — يعرض ثلاث شاشات أساسية مع دعم اللغتين العربية والإنجليزية."
+            : "Phase 1 demo of an OutSystems to ASP.NET Core 8 migration — three working screens with full bilingual + RTL support.")
+    </p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a class="btn btn-light btn-lg" asp-page="/Employees/Index">@T("nav-employees")</a>
+        <a class="btn btn-outline-light btn-lg" asp-page="/Conferences/Index">@T("nav-conferences")</a>
+        <a class="btn btn-outline-light btn-lg" asp-page="/Payroll/Index">@T("nav-payroll")</a>
+    </div>
+</div>
+
+<div class="row text-center mt-4">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">@T("nav-employees")</h5>
+                <p class="card-text text-muted">@(lang == "ar"
+                    ? "قائمة الموظفين مع البحث والترقيم الصفحي والاسم بلغتين."
+                    : "Bilingual employee directory with search, sorting and paging.")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">@T("nav-conferences")</h5>
+                <p class="card-text text-muted">@(lang == "ar"
+                    ? "صفحة تفاصيل المؤتمر مع المعلومات الكاملة والرواتب المرتبطة."
+                    : "Conference detail page with status badge and related payrolls.")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">@T("nav-payroll")</h5>
+                <p class="card-text text-muted">@(lang == "ar"
+                    ? "نموذج إنشاء راتب مع الواجهتين الجديدة والقديمة."
+                    : "Create a payroll record via the new REST contract and the legacy OutSystems endpoint side-by-side.")</p>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,74 @@
+@page
+@model ConferenceWeb.Pages.Conferences.IndexModel
+@{
+    var lang = (HttpContext.Items[LanguageMiddleware.ContextKey] as string) ?? "en";
+    string T(string key) => LabelDictionary.T(key, lang);
+    ViewData["Title"] = T("conf-title");
+
+    string BadgeColor(int? statusId) => statusId switch
+    {
+        1 => "bg-info",      // Planned
+        2 => "bg-success",   // Active
+        3 => "bg-secondary", // Completed
+        4 => "bg-danger",    // Cancelled
+        _ => "bg-light text-dark"
+    };
+}
+
+<h1 class="page-title">@T("conf-title")</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <select class="form-select" name="StatusId" asp-for="StatusId">
+            <option value="">@T("conf-all-statuses")</option>
+            @foreach (var s in Model.Statuses)
+            {
+                <option value="@s.Id" selected="@(Model.StatusId == s.Id)">@s.Display(lang)</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">@(lang == "ar" ? "تصفية" : "Filter")</button>
+    </div>
+</form>
+
+@if (Model.LoadFailed)
+{
+    <div class="alert alert-danger">@T("common-error")</div>
+}
+else if (Model.Result.Items.Count == 0)
+{
+    <div class="empty-state">
+        <p>@(lang == "ar" ? "لا توجد مؤتمرات." : "No conferences yet.")</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var c in Model.Result.Items)
+        {
+            var label = lang == "ar" ? (c.StatusLabelAr ?? c.StatusLabelEn) : (c.StatusLabelEn ?? c.StatusLabelAr);
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-1">@c.DisplayName</h5>
+                            <span class="badge badge-status @BadgeColor(c.StatusId)">@label</span>
+                        </div>
+                        <p class="card-text text-muted small mb-2">
+                            @(c.StartDate?.ToString("yyyy-MM-dd")) — @(c.EndDate?.ToString("yyyy-MM-dd"))
+                        </p>
+                        @if (c.IsAnnual == true)
+                        {
+                            <span class="badge bg-light text-dark me-1">@T("conf-annual")</span>
+                        }
+                    </div>
+                    <div class="card-footer bg-white border-0">
+                        <a class="btn btn-sm btn-outline-primary"
+                           asp-page="/Conferences/Details" asp-route-id="@c.Id">@T("conf-view")</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

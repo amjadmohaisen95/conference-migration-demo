@@ -1,0 +1,36 @@
+# Build output
+bin/
+obj/
+out/
+publish/
+*.dll
+*.pdb
+*.exe
+*.cache
+
+# .NET tooling
+*.suo
+*.user
+*.userprefs
+.vs/
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# EF Core local DB artifacts
+*.mdf
+*.ldf
+*.ndf
+
+# Local appsettings overrides — never commit production secrets
+appsettings.Production.json
+appsettings.Local.json
+
+# Misc
+*.log
+node_modules/

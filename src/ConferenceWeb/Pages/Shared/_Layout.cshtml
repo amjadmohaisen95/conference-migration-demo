@@ -1,0 +1,88 @@
+@{
+    var lang = (Context.Items[LanguageMiddleware.ContextKey] as string) ?? "en";
+    var isAr = lang == "ar";
+    var dir = isAr ? "rtl" : "ltr";
+    var bsCss = isAr
+        ? "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css"
+        : "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css";
+    var title = (ViewData["Title"] as string) ?? LabelDictionary.T("app-title", lang);
+    var demoUser = DemoAuth.CurrentUser(Context);
+    string T(string key) => LabelDictionary.T(key, lang);
+    var fontFamily = isAr
+        ? "'Cairo', 'Segoe UI', system-ui, -apple-system, sans-serif"
+        : "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+}
+<!DOCTYPE html>
+<html lang="@lang" dir="@dir">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@title · @T("app-title")</title>
+    <link rel="stylesheet" href="@bsCss" crossorigin="anonymous" />
+    @if (isAr)
+    {
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@@400;600;700&display=swap" />
+    }
+    <link rel="stylesheet" href="~/css/site.css" />
+    <style>
+        body { font-family: @fontFamily; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-3">
+        <div class="container">
+            <a class="navbar-brand fw-semibold" asp-page="/Index">
+                <span aria-hidden="true">🎓</span> @T("app-title")
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-expanded="false">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navMain">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" asp-page="/Employees/Index">@T("nav-employees")</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-page="/Conferences/Index">@T("nav-conferences")</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-page="/Payroll/Index">@T("nav-payroll")</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-2">
+                    <form method="post" asp-page="/Language" class="m-0">
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Language">
+                            <button type="submit" name="lang" value="en"
+                                    class="btn @(lang == "en" ? "btn-light" : "btn-outline-light")">EN</button>
+                            <button type="submit" name="lang" value="ar"
+                                    class="btn @(lang == "ar" ? "btn-light" : "btn-outline-light")">ع</button>
+                        </div>
+                    </form>
+                    @if (string.IsNullOrEmpty(demoUser))
+                    {
+                        <form method="post" asp-page="/DemoLogin" class="m-0">
+                            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                            <button type="submit" class="btn btn-sm btn-outline-light">
+                                <span aria-hidden="true">👤</span> @T("btn-login-demo")
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-light small">@demoUser</span>
+                        <form method="post" asp-page="/DemoLogin" asp-page-handler="Logout" class="m-0">
+                            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                            <button type="submit" class="btn btn-sm btn-outline-light">@T("btn-logout")</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+    <main class="container pb-5">
+        @RenderBody()
+    </main>
+    <footer class="container text-center text-muted small py-4 border-top mt-4">
+        @T("footer")
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

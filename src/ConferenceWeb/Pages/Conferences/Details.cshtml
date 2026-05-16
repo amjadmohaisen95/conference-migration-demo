@@ -1,0 +1,125 @@
+@page "{id:long}"
+@model ConferenceWeb.Pages.Conferences.DetailsModel
+@{
+    var lang = (HttpContext.Items[LanguageMiddleware.ContextKey] as string) ?? "en";
+    string T(string key) => LabelDictionary.T(key, lang);
+    var c = Model.Conference;
+    ViewData["Title"] = c?.NameEn ?? T("conf-title");
+
+    string BadgeColor(int? statusId) => statusId switch
+    {
+        1 => "bg-info",
+        2 => "bg-success",
+        3 => "bg-secondary",
+        4 => "bg-danger",
+        _ => "bg-light text-dark"
+    };
+}
+
+<p class="mb-3">
+    <a asp-page="/Conferences/Index" class="text-decoration-none">← @T("conf-back")</a>
+</p>
+
+@if (Model.LoadFailed)
+{
+    <div class="alert alert-danger">@T("common-error")</div>
+}
+else if (c is null)
+{
+    <div class="alert alert-warning">Conference not found.</div>
+}
+else
+{
+    var statusLabel = lang == "ar" ? (c.StatusLabelAr ?? c.StatusLabelEn) : (c.StatusLabelEn ?? c.StatusLabelAr);
+    var primaryName = lang == "ar" ? (c.NameAr ?? c.NameEn) : (c.NameEn ?? c.NameAr);
+    var secondaryName = lang == "ar" ? c.NameEn : c.NameAr;
+
+    <div class="conf-hero">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+                <h1 class="h2 mb-1">@primaryName</h1>
+                @if (!string.IsNullOrWhiteSpace(secondaryName))
+                {
+                    <p class="mb-2 opacity-75">@secondaryName</p>
+                }
+                <p class="mb-0">
+                    📅 @(c.StartDate?.ToString("yyyy-MM-dd") ?? "?") → @(c.EndDate?.ToString("yyyy-MM-dd") ?? "?")
+                </p>
+            </div>
+            <div class="text-end">
+                <span class="badge @BadgeColor(c.StatusId) badge-status">@statusLabel</span>
+                @if (c.IsAnnual == true)
+                {
+                    <div class="mt-2"><span class="badge bg-light text-dark">@T("conf-annual")</span></div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-uppercase small text-muted">@T("conf-description")</h6>
+                    <p class="mb-0">@(c.Description ?? "—")</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-uppercase small text-muted">@T("conf-attendees")</h6>
+                    <p class="display-6 mb-0">@c.AttendeeCount</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mb-3">@T("conf-related-payrolls")</h4>
+    @if (!c.RelatedPayrolls.Any())
+    {
+        <div class="empty-state">
+            <p class="mb-0">@(lang == "ar" ? "لا توجد رواتب مرتبطة." : "No related payrolls.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>@T("pay-employee")</th>
+                        <th>@T("pay-amount")</th>
+                        <th>@T("pay-allowance")</th>
+                        <th>@T("pay-status")</th>
+                        <th>@T("pay-issue-date")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in c.RelatedPayrolls)
+                    {
+                        var empName = lang == "ar" ? (p.EmployeeNameAr ?? p.EmployeeNameEn) : (p.EmployeeNameEn ?? p.EmployeeNameAr);
+                        var allowance = lang == "ar" ? (p.AllowanceLabelAr ?? p.AllowanceLabelEn) : (p.AllowanceLabelEn ?? p.AllowanceLabelAr);
+                        var statusBadge = lang == "ar" ? (p.StatusLabelAr ?? p.StatusLabelEn) : (p.StatusLabelEn ?? p.StatusLabelAr);
+                        var payBadge = p.StatusId switch
+                        {
+                            1 => "bg-warning text-dark",
+                            2 => "bg-danger",
+                            3 => "bg-success",
+                            _ => "bg-light text-dark"
+                        };
+                        <tr>
+                            <td><code>@p.Id</code></td>
+                            <td>@empName</td>
+                            <td>@(p.Amount?.ToString("N2") ?? "-")</td>
+                            <td>@allowance</td>
+                            <td><span class="badge @payBadge">@statusBadge</span></td>
+                            <td>@(p.PaymentIssueDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

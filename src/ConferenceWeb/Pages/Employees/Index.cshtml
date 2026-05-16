@@ -1,0 +1,162 @@
+@page
+@model ConferenceWeb.Pages.Employees.IndexModel
+@{
+    var lang = (HttpContext.Items[LanguageMiddleware.ContextKey] as string) ?? "en";
+    string T(string key) => LabelDictionary.T(key, lang);
+    ViewData["Title"] = T("emp-title");
+    var dateCulture = lang == "ar" ? "ar-AE" : "en-AE";
+}
+
+<h1 class="page-title">@T("emp-title")</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <input type="hidden" name="PageSize" value="@Model.PageSize" />
+    <input type="hidden" name="SortBy" value="@Model.SortBy" />
+    <input type="hidden" name="SortDir" value="@Model.SortDir" />
+    <div class="col-12 col-md-6 col-lg-4">
+        <input type="search" class="form-control" name="Q" value="@Model.Q"
+               placeholder="@T("emp-search-ph")" autocomplete="off" />
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">@(lang == "ar" ? "بحث" : "Search")</button>
+    </div>
+</form>
+
+@if (Model.LoadFailed)
+{
+    <div class="alert alert-danger" role="alert">
+        @T("common-error")
+    </div>
+}
+else if (Model.Result.Items.Count == 0)
+{
+    <div class="empty-state">
+        <p class="mb-0">@T("emp-empty")</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>@T("emp-col-id")</th>
+                    <th><a class="text-decoration-none text-dark" href="@Model.SortHref("name")">@T("emp-col-name") <span class="small text-muted">@Model.SortIcon("name")</span></a></th>
+                    <th><a class="text-decoration-none text-dark" href="@Model.SortHref("department")">@T("emp-col-dept") <span class="small text-muted">@Model.SortIcon("department")</span></a></th>
+                    <th>@T("emp-col-job")</th>
+                    <th><a class="text-decoration-none text-dark" href="@Model.SortHref("hireDate")">@T("emp-col-hire") <span class="small text-muted">@Model.SortIcon("hireDate")</span></a></th>
+                    <th class="text-end">@T("emp-col-actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model.Result.Items)
+                {
+                    <tr>
+                        <td><code>@e.Id</code></td>
+                        <td>
+                            <div class="fw-medium">@e.DisplayName</div>
+                            <div class="small text-muted">@e.Email</div>
+                        </td>
+                        <td>@e.DepartmentName</td>
+                        <td>@e.JobTitle</td>
+                        <td>@(e.HireDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary"
+                                    data-emp-id="@e.Id"
+                                    onclick="showEmployeeModal(this)">
+                                @T("emp-btn-details")
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center small text-muted">
+        <span>@T("common-page") @Model.Result.Page @T("common-of") @Math.Max(1, Model.Result.TotalPages) — @Model.Result.Total @(lang == "ar" ? "نتيجة" : "results")</span>
+        <nav>
+            <ul class="pagination pagination-sm m-0">
+                <li class="page-item @(Model.Result.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Model.PageHref(Model.Result.Page - 1)">@T("common-prev")</a>
+                </li>
+                <li class="page-item @(Model.Result.Page >= Model.Result.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@Model.PageHref(Model.Result.Page + 1)">@T("common-next")</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}
+
+<!-- Employee details modal — shows both languages side by side -->
+<div class="modal fade" id="empModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">@T("emp-modal-title")</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T("emp-modal-close")"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6 bilingual-block">
+            <h6 class="text-uppercase small text-muted">@T("emp-modal-en")</h6>
+            <dl>
+              <dt>@T("emp-col-name")</dt><dd id="modalNameEn"></dd>
+              <dt>@T("emp-col-dept")</dt><dd id="modalDeptEn"></dd>
+              <dt>@T("emp-col-job")</dt><dd id="modalJobEn"></dd>
+            </dl>
+          </div>
+          <div class="col-md-6 bilingual-block" dir="rtl" style="text-align:start;">
+            <h6 class="text-uppercase small text-muted">@T("emp-modal-ar")</h6>
+            <dl>
+              <dt>@T("emp-col-name")</dt><dd id="modalNameAr"></dd>
+              <dt>@T("emp-col-dept")</dt><dd id="modalDeptAr"></dd>
+              <dt>@T("emp-col-job")</dt><dd id="modalJobAr"></dd>
+            </dl>
+          </div>
+        </div>
+        <hr />
+        <dl class="row mb-0">
+          <dt class="col-sm-3">@T("emp-col-id")</dt><dd class="col-sm-3" id="modalEmpId"></dd>
+          <dt class="col-sm-3">@T("emp-col-hire")</dt><dd class="col-sm-3" id="modalHire"></dd>
+          <dt class="col-sm-3">Email</dt><dd class="col-sm-9" id="modalEmail"></dd>
+        </dl>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T("emp-modal-close")</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+    async function showEmployeeModal(btn) {
+        const id = btn.getAttribute('data-emp-id');
+        const setText = (sel, v) => document.getElementById(sel).textContent = (v ?? '') || '-';
+        // show modal first so the user gets immediate feedback
+        const modalEl = document.getElementById('empModal');
+        new bootstrap.Modal(modalEl).show();
+        // clear previous values
+        ['modalEmpId','modalNameEn','modalNameAr','modalDeptEn','modalDeptAr','modalJobEn','modalJobAr','modalEmail','modalHire']
+            .forEach(s => document.getElementById(s).textContent = '…');
+        try {
+            const resp = await fetch('/Employees?handler=Detail&id=' + encodeURIComponent(id));
+            if (!resp.ok) throw new Error('http ' + resp.status);
+            const d = await resp.json();
+            setText('modalEmpId', d.id);
+            setText('modalNameEn', d.nameEn);
+            setText('modalNameAr', d.nameAr);
+            setText('modalDeptEn', d.departmentNameEn);
+            setText('modalDeptAr', d.departmentNameAr);
+            setText('modalJobEn', d.jobTitle);
+            setText('modalJobAr', d.jobTitle);
+            setText('modalEmail', d.email);
+            setText('modalHire', d.hireDate ? d.hireDate.substring(0,10) : '-');
+        } catch (e) {
+            console.error(e);
+            setText('modalEmpId', '!');
+        }
+    }
+</script>
+}

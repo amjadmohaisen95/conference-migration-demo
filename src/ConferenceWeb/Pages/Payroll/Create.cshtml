@@ -1,0 +1,100 @@
+@page
+@model ConferenceWeb.Pages.Payroll.CreateModel
+@{
+    var lang = (HttpContext.Items[LanguageMiddleware.ContextKey] as string) ?? "en";
+    string T(string key) => LabelDictionary.T(key, lang);
+    ViewData["Title"] = T("pay-create-title");
+}
+
+<h1 class="page-title">@T("pay-create-title")</h1>
+
+<form method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label" for="EmployeeSelect">@T("pay-employee")</label>
+            <select id="EmployeeSelect" class="form-select" asp-for="Input.EmployeeId" required>
+                <option value="">@T("pay-pick-employee")</option>
+                @foreach (var e in Model.Employees)
+                {
+                    var label = lang == "ar" ? (e.NameAr ?? e.NameEn) : (e.NameEn ?? e.NameAr);
+                    <option value="@e.Id">@label — @e.JobTitle</option>
+                }
+            </select>
+            <span asp-validation-for="Input.EmployeeId" class="text-danger small"></span>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label" for="AmountInput">@T("pay-amount")</label>
+            <div class="input-group">
+                <input id="AmountInput" type="number" min="0.01" step="0.01"
+                       class="form-control" asp-for="Input.Amount" required />
+                <span class="input-group-text">AED</span>
+            </div>
+            <span asp-validation-for="Input.Amount" class="text-danger small"></span>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label" for="DaysInput">@T("pay-days")</label>
+            <input id="DaysInput" type="number" min="1" step="1"
+                   class="form-control" asp-for="Input.DaysCount" />
+            <span asp-validation-for="Input.DaysCount" class="text-danger small"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label" for="AllowanceSelect">@T("pay-allowance")</label>
+            <select id="AllowanceSelect" class="form-select" asp-for="Input.AllowanceTypeId" required>
+                <option value="">@T("pay-pick-allowance")</option>
+                @foreach (var a in Model.AllowanceTypes)
+                {
+                    <option value="@a.Id">@a.Display(lang)</option>
+                }
+            </select>
+            <span asp-validation-for="Input.AllowanceTypeId" class="text-danger small"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label" for="StatusSelect">@T("pay-status")</label>
+            <select id="StatusSelect" class="form-select" asp-for="Input.StatusId" required>
+                <option value="">@T("pay-pick-status")</option>
+                @foreach (var s in Model.Statuses)
+                {
+                    <option value="@s.Id">@s.Display(lang)</option>
+                }
+            </select>
+            <span asp-validation-for="Input.StatusId" class="text-danger small"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label" for="PayIssueDate">@T("pay-issue-date")</label>
+            <input id="PayIssueDate" type="date" class="form-control"
+                   value="@(Model.Input.PaymentIssueDate?.ToString("yyyy-MM-dd"))"
+                   name="Input.PaymentIssueDate" />
+        </div>
+
+        <div class="col-12">
+            <label class="form-label" for="JustificationTxt">@T("pay-justification")</label>
+            <textarea id="JustificationTxt" class="form-control" rows="3" asp-for="Input.Justification"></textarea>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">@T("pay-submit")</button>
+        <a class="btn btn-outline-secondary" asp-page="/Payroll/Index">@T("pay-cancel")</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    // Client-side guard. Server-side validation still runs and is the source of truth.
+    document.querySelector('form').addEventListener('submit', function (ev) {
+        const amount = parseFloat(document.getElementById('AmountInput').value || '0');
+        if (amount <= 0) {
+            ev.preventDefault();
+            document.getElementById('AmountInput').classList.add('is-invalid');
+            return false;
+        }
+    });
+</script>
+}
